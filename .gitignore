@@ -46,3 +46,8 @@ MANIFEST
 *.swp
 *.swo
 *~
+
+# Google Credentials
+client_secret.json
+token.json
+

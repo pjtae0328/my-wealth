@@ -1,6 +1,5 @@
 from flask import Flask, render_template, request, jsonify
 from config import Config
-from models import db
 import services.portfolio_service as ps
 import services.transaction_service as ts
 import services.dashboard_service as ds
@@ -10,11 +9,6 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     
-    db.init_app(app)
-    
-    with app.app_context():
-        db.create_all()
-        
     @app.route('/')
     def index():
         return render_template('index.html')

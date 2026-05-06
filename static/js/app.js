@@ -5,6 +5,23 @@ let dashboardData = null;
 let globalExchangeRate = 1300;
 let portfolioChartInstance = null;
 
+// Global Loading Indicator Wrapper
+const originalFetch = window.fetch;
+let activeRequests = 0;
+window.fetch = async function(...args) {
+    activeRequests++;
+    document.getElementById('global-loading').style.display = 'flex';
+    try {
+        return await originalFetch(...args);
+    } finally {
+        activeRequests--;
+        if (activeRequests <= 0) {
+            activeRequests = 0;
+            document.getElementById('global-loading').style.display = 'none';
+        }
+    }
+};
+
 // Initialization
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();

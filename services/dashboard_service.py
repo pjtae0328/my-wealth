@@ -1,8 +1,9 @@
-from models import Portfolio, Transaction, Dividend
+import services.portfolio_service as ps
+import services.transaction_service as ts
 from services.price_service import get_current_price, get_exchange_rate
 
 def get_portfolio_dashboard(portfolio_id):
-    portfolio = Portfolio.query.get(portfolio_id)
+    portfolio = ps.get_portfolio(portfolio_id)
     if not portfolio:
         return None
         
@@ -14,8 +15,8 @@ def get_portfolio_dashboard(portfolio_id):
     total_dividend_krw = 0.0
     
     for item in portfolio.items:
-        transactions = Transaction.query.filter_by(portfolio_item_id=item.id).all()
-        dividends = Dividend.query.filter_by(portfolio_item_id=item.id).all()
+        transactions = ts.get_transactions(item.id)
+        dividends = ts.get_dividends(item.id)
         
         owned_shares = 0
         invested_krw = 0.0
