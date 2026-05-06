@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Wealth</title>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass">
+            <div class="logo">
+                <i data-lucide="layers"></i>
+                <span>Wealth</span>
+            </div>
+            <nav>
+                <a href="#" class="nav-item active" data-view="home"><i data-lucide="home"></i> 홈</a>
+                <a href="#" class="nav-item" data-view="portfolios"><i data-lucide="briefcase"></i> 포트폴리오</a>
+            </nav>
+            <div class="exchange-rate-box">
+                <p class="rate-label">현재 환율 (USD/KRW)</p>
+                <p class="rate-value" id="global-exchange-rate">₩ --</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <h1 id="page-title">내 포트폴리오</h1>
+                <div class="actions">
+                    <button class="btn btn-primary" id="btn-new-portfolio"><i data-lucide="plus"></i> 새 포트폴리오</button>
+                </div>
+            </header>
+
+            <div class="view-container">
+                <!-- Home View (List of portfolios) -->
+                <div id="view-home" class="view active">
+                    <div class="portfolio-grid" id="portfolio-list">
+                        <!-- Cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Portfolio Detail View -->
+                <div id="view-portfolio-detail" class="view">
+                    <div class="dashboard-top">
+                        <div class="summary-cards">
+                            <div class="card glass stat-card">
+                                <h3>총 투자원금</h3>
+                                <p id="det-invested">₩ 0</p>
+                            </div>
+                            <div class="card glass stat-card">
+                                <h3>현재 평가금액</h3>
+                                <p id="det-value" class="highlight">₩ 0</p>
+                            </div>
+                            <div class="card glass stat-card">
+                                <h3>총 수익금 / 수익률</h3>
+                                <p id="det-profit" class="profit-up">₩ 0 (0.00%)</p>
+                            </div>
+                            <div class="card glass stat-card">
+                                <h3>누적 배당금</h3>
+                                <p id="det-dividend">₩ 0</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-main">
+                        <div class="card glass">
+                            <h3>자산 배분</h3>
+                            <div class="chart-container">
+                                <canvas id="portfolioChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="card glass actions-container">
+                            <h3>빠른 작업</h3>
+                            <div class="action-buttons">
+                                <button class="btn btn-secondary" onclick="openAddItemModal()"><i data-lucide="plus-circle"></i> 종목 추가</button>
+                                <button class="btn btn-secondary" onclick="openTransactionModal()"><i data-lucide="shopping-cart"></i> 매수/매도 기록</button>
+                                <button class="btn btn-secondary" onclick="openDividendModal()"><i data-lucide="coins"></i> 배당금 기록</button>
+                                <button class="btn btn-secondary" onclick="openRecordRebalance()"><i data-lucide="calendar-check"></i> 리밸런싱 기록</button>
+                                <button class="btn btn-primary" onclick="openPurchaseHelper()"><i data-lucide="calculator"></i> 구매 도우미</button>
+                                <button class="btn btn-primary" onclick="openRebalanceHelper()"><i data-lucide="scale"></i> 리밸런싱 도우미</button>
+                                <button class="btn btn-danger" onclick="deleteCurrentPortfolio()"><i data-lucide="trash-2"></i> 포트폴리오 삭제</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card glass items-table-container">
+                        <h3>보유 종목 상세</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>종목명</th>
+                                    <th>보유 주수</th>
+                                    <th>평균단가</th>
+                                    <th>현재가</th>
+                                    <th>평가금액 (KRW)</th>
+                                    <th>누적배당</th>
+                                    <th>수익률 (원화/달러)</th>
+                                    <th>현재 비율</th>
+                                    <th>목표 비율</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="det-items-tbody">
+                                <!-- Injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals (Hidden by default) -->
+    <div class="modal-overlay" id="modal-portfolio">
+        <div class="modal glass">
+            <h2>새 포트폴리오</h2>
+            <form id="form-portfolio">
+                <div class="form-group">
+                    <label>이름</label>
+                    <input type="text" id="port-name" required>
+                </div>
+                <div class="form-group">
+                    <label>리밸런싱 주기</label>
+                    <select id="port-cycle">
+                        <option value="6month">6개월</option>
+                        <option value="1year">1년</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-portfolio')">취소</button>
+                    <button type="submit" class="btn btn-primary">생성</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-item">
+        <div class="modal glass">
+            <h2>종목 추가</h2>
+            <form id="form-item">
+                <div class="form-group" style="position: relative;">
+                    <label>종목 검색 (이름 또는 티커 입력)</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="item-search" placeholder="검색어 입력 후 엔터 또는 버튼 클릭" autocomplete="off" style="flex:1;">
+                        <button type="button" class="btn btn-secondary" id="btn-search-ticker">검색</button>
+                    </div>
+                    <div id="search-results" class="search-results glass" style="display:none; position:absolute; top:100%; left:0; right:0; max-height:200px; overflow-y:auto; z-index:100; border-radius:8px; padding: 0.5rem; margin-top: 4px;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>선택된 종목명</label>
+                    <input type="text" id="item-name" required readonly style="background: rgba(0,0,0,0.4); color: var(--text-secondary);">
+                </div>
+                <div class="form-group">
+                    <label>선택된 종목코드</label>
+                    <input type="text" id="item-ticker" required readonly style="background: rgba(0,0,0,0.4); color: var(--text-secondary);">
+                </div>
+                <div class="form-group">
+                    <label>거래소</label>
+                    <select id="item-exchange">
+                        <option value="KRX">한국거래소 (KRX)</option>
+                        <option value="NYSE">미국 (NYSE)</option>
+                        <option value="NASDAQ">미국 (NASDAQ)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>목표 비율 (%)</label>
+                    <input type="number" step="0.1" id="item-ratio" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-item')">취소</button>
+                    <button type="submit" class="btn btn-primary">추가</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-transaction">
+        <div class="modal glass">
+            <h2>매수/매도 기록</h2>
+            <form id="form-transaction">
+                <div class="form-group">
+                    <label>종목</label>
+                    <select id="tx-item" required></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>종류</label>
+                        <select id="tx-type">
+                            <option value="BUY">매수</option>
+                            <option value="SELL">매도</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>거래일</label>
+                        <input type="date" id="tx-date" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>통화</label>
+                        <select id="tx-currency" onchange="toggleTxExchangeRate()">
+                            <option value="KRW">원화 (KRW)</option>
+                            <option value="USD">달러 (USD)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>주당 단가 (해당 통화 기준)</label>
+                        <input type="number" step="any" id="tx-price" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>거래 주수</label>
+                        <input type="number" id="tx-shares" required>
+                    </div>
+                    <div class="form-group" id="tx-rate-group" style="display:none;">
+                        <label>적용 환율</label>
+                        <input type="number" step="any" id="tx-rate" value="1300">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-transaction')">취소</button>
+                    <button type="submit" class="btn btn-primary">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-dividend">
+        <div class="modal glass">
+            <h2>배당금 기록</h2>
+            <form id="form-dividend">
+                <div class="form-group">
+                    <label>종목</label>
+                    <select id="div-item" required></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>지급일</label>
+                        <input type="date" id="div-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>통화</label>
+                        <select id="div-currency" onchange="toggleDivExchangeRate()">
+                            <option value="KRW">원화 (KRW)</option>
+                            <option value="USD">달러 (USD)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>배당 금액 (단일 통화)</label>
+                        <input type="number" step="any" id="div-amount" required>
+                    </div>
+                    <div class="form-group" id="div-rate-group" style="display:none;">
+                        <label>적용 환율</label>
+                        <input type="number" step="any" id="div-rate" value="1300">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-dividend')">취소</button>
+                    <button type="submit" class="btn btn-primary">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-helper">
+        <div class="modal glass modal-lg">
+            <h2>구매/리밸런싱 도움</h2>
+            <p style="margin-bottom: 1rem; color: #a0aec0; font-size: 0.9rem;">전체 구매 예정 금액을 입력하면 현재 환율을 반영하여 목표 비율에 맞게 구매를 추천합니다. (기존 보유 수량 미고려)</p>
+            <div class="form-group">
+                <label>총 구매 예정 금액 (KRW)</label>
+                <div style="display:flex; gap: 10px;">
+                    <input type="number" id="helper-amount" style="flex:1;">
+                    <button class="btn btn-primary" onclick="calculatePurchaseHelper()">계산</button>
+                </div>
+            </div>
+            <div class="helper-results" style="margin-top: 1.5rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>종목</th>
+                            <th>주당 현재가</th>
+                            <th>배분 금액(KRW)</th>
+                            <th>추천 구매 주수</th>
+                        </tr>
+                    </thead>
+                    <tbody id="helper-tbody">
+                        <tr><td colspan="3" style="text-align:center;">금액을 입력하고 계산을 누르세요.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="closeModal('modal-helper')">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-rebalance-calc">
+        <div class="modal glass modal-lg">
+            <h2>리밸런싱 도우미</h2>
+            <p style="margin-bottom: 1rem; color: #a0aec0; font-size: 0.9rem;">현재 자산 총액을 기준으로 각 종목이 설정된 목표 비율에 도달하기 위해 어떤 종목을 매수/매도해야 하는지 계산합니다.</p>
+            <div class="helper-results" style="margin-top: 1.5rem;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>종목</th>
+                            <th>주당 현재가</th>
+                            <th>목표 평가금액(KRW)</th>
+                            <th>추천 액션</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rebalance-calc-tbody">
+                        <tr><td colspan="3" style="text-align:center;">불러오는 중...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="closeModal('modal-rebalance-calc')">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-record-rebalance">
+        <div class="modal glass">
+            <h2>리밸런싱 완료 기록</h2>
+            <form id="form-record-rebalance">
+                <p style="margin-bottom: 1rem; color: #a0aec0; font-size: 0.9rem;">실제 리밸런싱(매수/매도)을 마친 후, 해당 날짜를 기록해두면 알림 주기가 새로 갱신됩니다.</p>
+                <div class="form-group">
+                    <label>리밸런싱 완료일</label>
+                    <input type="date" id="record-rebalance-date" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-record-rebalance')">취소</button>
+                    <button type="submit" class="btn btn-primary">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-edit-item">
+        <div class="modal glass">
+            <h2>종목 목표치 수정</h2>
+            <form id="form-edit-item">
+                <input type="hidden" id="edit-item-id">
+                <div class="form-group">
+                    <label>종목명</label>
+                    <input type="text" id="edit-item-name" readonly style="background: rgba(0,0,0,0.4); color: var(--text-secondary); cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label>새 목표 비율 (%)</label>
+                    <input type="number" step="0.1" id="edit-item-ratio" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" onclick="closeModal('modal-edit-item')">취소</button>
+                    <button type="submit" class="btn btn-primary">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
