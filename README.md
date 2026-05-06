@@ -87,3 +87,23 @@
    pyinstaller --noconfirm --onedir --windowed --console --add-data "templates:templates" --add-data "static:static" --add-data "client_secret.json:." desktop_app.py
    ```
 2. 빌드가 완료되면 프로젝트 폴더 안의 `dist/` 폴더에 **`desktop_app.app`** 앱이 생성됩니다! 이제 런치패드나 독(Dock)에 올려두고 클릭하여 맥용 앱으로 사용할 수 있습니다.
+
+---
+
+## 🔐 보안 및 깃허브 관리 (Git Ignore)
+
+이 프로젝트는 소스 코드를 깃허브(GitHub) 등에 공개하거나 백업할 때, **개인 정보와 민감한 키 파일이 유출되지 않도록** `.gitignore`가 설정되어 있습니다.
+
+### 🚫 Git 커밋에서 자동 제외되는 파일들 (업로드 안 됨)
+* `client_secret.json`: 구글 로그인 연동을 위한 클라우드 고유 키 파일 (가장 중요)
+* `token.json`: 한 번 로그인하면 저장되는 사용자 인증 토큰 (컴퓨터 홈 디렉토리에 저장되어 깃 추적 불가)
+* `venv/`: 수십 MB에 달하는 파이썬 가상환경 라이브러리 폴더
+* `__pycache__/`, `.DS_Store` 등: 시스템 캐시 파일
+
+### 🔄 새로운 컴퓨터에서 깃허브 코드를 받아 다시 개발/빌드하려면?
+깃허브에 올라간 코드에는 민감한 파일과 무거운 라이브러리가 빠져 있습니다. 따라서 다른 컴퓨터에서 클론(`git clone`)을 받은 직후에는 **앱이 바로 실행되지 않습니다.** 
+
+다시 정상적으로 실행하거나 빌드하려면 **다음 두 가지**를 반드시 직접 넣어주셔야 합니다.
+
+1. **라이브러리 재설치**: 위 가이드의 '2단계'를 참고하여 가상환경(`venv`)을 만들고 `pip install -r requirements.txt`를 실행하세요.
+2. **`client_secret.json` 넣기**: 구글 클라우드 콘솔에 접속하여 본인 프로젝트의 **[OAuth 클라이언트 ID JSON 파일]**을 다시 다운로드 받은 뒤, 이름을 `client_secret.json`으로 바꾸어 프로젝트 폴더 최상단에 직접 넣어주세요.
